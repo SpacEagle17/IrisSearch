@@ -28,6 +28,13 @@ public class FabricModLoaderSpecifics extends ModLoaderSpecifics {
     }
 
     @Override
+    public String getModVersion() {
+        return FabricLoader.getInstance().getModContainer("iris_search")
+                .map(mod -> mod.getMetadata().getVersion().getFriendlyString())
+                .orElse("unknown");
+    }
+
+    @Override
     public boolean serverCheck() {
         try {
             if (FabricLoader.getInstance().getEnvironmentType() == EnvType.SERVER) {

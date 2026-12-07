@@ -37,6 +37,7 @@ class ShaderOptionsSearchEngineTest {
             public String getInstanceName() { return "Fabric"; }
             public Path getConfigDirectory() { return Paths.get("."); }
             public boolean serverCheck() { return false; }
+            public String getModVersion() { return "test"; }
         });
     }
 

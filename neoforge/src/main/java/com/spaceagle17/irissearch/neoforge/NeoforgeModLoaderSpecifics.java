@@ -2,6 +2,7 @@ package com.spaceagle17.irissearch.neoforge;
 
 import com.spaceagle17.irissearch.ModLoaderSpecifics;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
 
@@ -23,6 +24,13 @@ public class NeoforgeModLoaderSpecifics extends ModLoaderSpecifics {
     @Override
     public Path getConfigDirectory() {
         return configDirectory;
+    }
+
+    @Override
+    public String getModVersion() {
+        return ModList.get().getModContainerById("iris_search")
+                .map(mod -> mod.getModInfo().getVersion().toString())
+                .orElse("unknown");
     }
 
     @Override

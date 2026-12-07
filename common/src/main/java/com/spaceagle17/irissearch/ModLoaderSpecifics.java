@@ -55,6 +55,11 @@ public abstract class ModLoaderSpecifics {
      */
     public abstract boolean serverCheck();
 
+    /**
+     * Get the version of this mod as declared in its metadata, including the loader suffix.
+     */
+    public abstract String getModVersion();
+
     // Convenience static methods that delegate to the instance
 
     /**
@@ -78,6 +83,13 @@ public abstract class ModLoaderSpecifics {
      */
     public static Path configDirectory() {
         return getInstance().getConfigDirectory();
+    }
+
+    /**
+     * Get the version of this mod without the loader suffix, e.g. "1.8.5".
+     */
+    public static String modVersion() {
+        return getInstance().getModVersion().replaceFirst("-(fabric|forge|neoforge)$", "");
     }
 
     /**

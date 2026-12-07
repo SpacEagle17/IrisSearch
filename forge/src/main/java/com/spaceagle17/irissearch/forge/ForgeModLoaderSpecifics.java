@@ -3,6 +3,7 @@ package com.spaceagle17.irissearch.forge;
 import com.spaceagle17.irissearch.ModLoaderSpecifics;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.loading.FMLPaths;
 
@@ -27,6 +28,13 @@ public class ForgeModLoaderSpecifics extends ModLoaderSpecifics {
     @Override
     public Path getConfigDirectory() {
         return configDirectory;
+    }
+
+    @Override
+    public String getModVersion() {
+        return ModList.get().getModContainerById("iris_search")
+                .map(mod -> mod.getModInfo().getVersion().toString())
+                .orElse("unknown");
     }
 
     @Override

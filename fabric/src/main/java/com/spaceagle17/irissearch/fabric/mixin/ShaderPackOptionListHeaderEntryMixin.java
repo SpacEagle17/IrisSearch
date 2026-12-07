@@ -293,8 +293,20 @@ public abstract class ShaderPackOptionListHeaderEntryMixin implements ISearchabl
      * Render the tooltips of the search and clear buttons - official
      */
     @Dynamic
-    @Inject(method = "extractContent", at = @At("TAIL"), remap = false, require = 0)
+    @Inject(method = "extractContent(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIZF)V", at = @At("TAIL"), remap = false, require = 0)
     private void irisSearch$onRenderOfficial(@Coerce Object guiGraphics, int mouseX, int mouseY, boolean isHovered, float tickDelta, CallbackInfo ci) {
+        irisSearch$queueEntryTooltip(guiGraphics);
+    }
+
+    // 26.4+
+    @Dynamic
+    @Inject(method = "extractContent(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Z)V", at = @At("TAIL"), remap = false, require = 0)
+    private void irisSearch$onRenderExtractor(@Coerce Object guiGraphics, boolean isHovered, CallbackInfo ci) {
+        irisSearch$queueEntryTooltip(guiGraphics);
+    }
+
+    @Unique
+    private void irisSearch$queueEntryTooltip(Object guiGraphics) {
         try {
             if (this.irisSearch$searchToggleButtonElement == null) {
                 return;
@@ -429,8 +441,22 @@ public abstract class ShaderPackOptionListHeaderEntryMixin implements ISearchabl
     }
 
     @Dynamic
-    @Inject(method = "extractContent", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
+    @Inject(method = "extractContent(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIZF)V", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void irisSearch$onSuppressOfficial(@Coerce Object guiGraphics, int mouseX, int mouseY, boolean isHovered, float tickDelta, CallbackInfo ci) {
+        irisSearch$suppressEntry(guiGraphics, mouseX, mouseY, isHovered, tickDelta, ci);
+    }
+
+    // 26.4+, where the mouse position and delta come from the graphics
+    @Dynamic
+    @Inject(method = "extractContent(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Z)V", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
+    private void irisSearch$onSuppressExtractor(@Coerce Object guiGraphics, boolean isHovered, CallbackInfo ci) {
+        Object delta = ReflectionUtils.invokeMethod(guiGraphics, "partialTicks", new Class<?>[]{});
+        irisSearch$suppressEntry(guiGraphics, MinecraftBridge.invokeIntGetter(guiGraphics, "mouseX", null, 0),
+                MinecraftBridge.invokeIntGetter(guiGraphics, "mouseY", null, 0), isHovered, delta instanceof Float f ? f : 0.0F, ci);
+    }
+
+    @Unique
+    private void irisSearch$suppressEntry(Object guiGraphics, int mouseX, int mouseY, boolean isHovered, float tickDelta, CallbackInfo ci) {
         int x = MinecraftBridge.invokeIntGetter(this, "getX", null, 0);
         int y = MinecraftBridge.invokeIntGetter(this, "getY", null, 0);
         int entryWidth = MinecraftBridge.invokeIntGetter(this, "getWidth", null, 0);

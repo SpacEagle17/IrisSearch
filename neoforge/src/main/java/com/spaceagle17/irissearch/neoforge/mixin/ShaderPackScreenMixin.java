@@ -620,8 +620,20 @@ public abstract class ShaderPackScreenMixin {
     // -- New render API (Mojang 1.26+, extractRenderState) --
 
     @Dynamic
-    @Inject(method = "extractRenderState", at = @At("HEAD"), require = 0)
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V", at = @At("HEAD"), require = 0)
     private void irisSearch$onExtractRenderState(@Coerce Object graphicsExtractor, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        irisSearch$syncSearchBoxes();
+    }
+
+    // 26.4+
+    @Dynamic
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("HEAD"), require = 0)
+    private void irisSearch$onRenderExtractor(@Coerce Object guiGraphics, CallbackInfo ci) {
+        irisSearch$syncSearchBoxes();
+    }
+
+    @Unique
+    private void irisSearch$syncSearchBoxes() {
         try {
             irisSearch$syncSearchBoxVisibility();
         } catch (Throwable t) {
