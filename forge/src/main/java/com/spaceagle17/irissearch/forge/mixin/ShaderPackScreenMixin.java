@@ -6,6 +6,7 @@ import com.spaceagle17.irissearch.forge.ISearchableOptionList;
 import com.spaceagle17.irissearch.forge.ISearchablePackList;
 import com.spaceagle17.irissearch.logging.IrisSearchLogger;
 import com.spaceagle17.irissearch.util.PreservedSearchState;
+import com.spaceagle17.irissearch.util.TypeToSearch;
 import net.irisshaders.iris.gui.GuiUtil;
 import net.irisshaders.iris.gui.element.ShaderPackOptionList;
 import net.irisshaders.iris.gui.element.ShaderPackSelectionList;
@@ -224,9 +225,14 @@ public abstract class ShaderPackScreenMixin {
                         return;
                     }
                     ISearchableOptionList s = (ISearchableOptionList) this.shaderOptionList;
+                    boolean emptied = text.isEmpty() && !s.irisSearch$getTypedSearchQuery().isEmpty();
                     s.irisSearch$setTypedSearchQuery(text);
                     s.irisSearch$setSavedCursorPosition(box.getCursorPosition());
-                    s.irisSearch$updateSearchQuery(text);
+                    if (emptied) {
+                        s.irisSearch$disableSearchModeAndRebuild();
+                    } else {
+                        s.irisSearch$updateSearchQuery(text);
+                    }
                 } catch (Throwable t) {
                     irisSearch$debugLog("Search box responder failed: " + t);
                 }
@@ -272,10 +278,14 @@ public abstract class ShaderPackScreenMixin {
                         return;
                     }
                     ISearchablePackList s = (ISearchablePackList) this.shaderPackList;
+                    boolean emptied = text.isEmpty() && !s.irisSearch$getTypedSearchQuery().isEmpty();
                     s.irisSearch$setTypedSearchQuery(text);
                     s.irisSearch$setSavedCursorPosition(box.getCursorPosition());
                     s.irisSearch$updateSearchQuery(text);
                     irisSearch$resetPackListScroll();
+                    if (emptied) {
+                        irisSearch$unfocusSearchBox(box);
+                    }
                 } catch (Throwable t) {
                     irisSearch$debugLog("Pack search box responder failed: " + t);
                 }
@@ -604,6 +614,14 @@ public abstract class ShaderPackScreenMixin {
         }
 
         try {
+            if (!ctrlDown && TypeToSearch.isTextKey(key) && !this.guiHidden && this.irisSearch$packSearchBox.isVisible()) {
+                if (!this.irisSearch$packSearchBox.isFocused()) {
+                    irisSearch$focusSearchBox(this.irisSearch$packSearchBox);
+                    irisSearch$debugLog("Text key focused the pack search box");
+                }
+                return false;
+            }
+
             if (isEscapeKey && this.irisSearch$packSearchBox.isFocused()) {
                 ISearchablePackList searchable = (ISearchablePackList) this.shaderPackList;
                 String query = searchable.irisSearch$getTypedSearchQuery();
@@ -644,6 +662,19 @@ public abstract class ShaderPackScreenMixin {
 
         try {
             ISearchableOptionList searchable = (ISearchableOptionList) this.shaderOptionList;
+
+            if (!ctrlDown && TypeToSearch.isTextKey(key) && this.optionMenuOpen && !this.guiHidden
+                    && !searchable.irisSearch$isOnSubScreen()) {
+                if (!searchable.irisSearch$isSearchModeActive()) {
+                    searchable.irisSearch$enableSearchModeAndRebuild();
+                    irisSearch$syncSearchBoxVisibility();
+                    irisSearch$debugLog("Text key enabled search mode");
+                } else if (this.irisSearch$searchBox != null && !this.irisSearch$searchBox.isFocused()) {
+                    irisSearch$focusSearchBox(this.irisSearch$searchBox);
+                    irisSearch$debugLog("Text key re-focused the search box");
+                }
+                return false;
+            }
 
             if (isEscapeKey && searchable.irisSearch$isSearchModeActive()) {
                 searchable.irisSearch$disableSearchModeAndRebuild();

@@ -136,6 +136,20 @@ public class ReflectionUtils {
         return null;
     }
 
+    public static Method findMethod(Class<?> clazz, String methodName, Class<?>... paramTypes) {
+        for (Class<?> c = clazz; c != null; c = c.getSuperclass()) {
+            try {
+                Method method = c.getDeclaredMethod(methodName, paramTypes);
+                method.setAccessible(true);
+                return method;
+            } catch (NoSuchMethodException ignored) {
+            } catch (Throwable t) {
+                return null;
+            }
+        }
+        return null;
+    }
+
     /**
      * Safely executes static or instance methods across runtime class variants.
      */

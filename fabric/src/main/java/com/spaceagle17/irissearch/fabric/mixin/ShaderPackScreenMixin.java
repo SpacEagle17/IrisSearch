@@ -8,6 +8,8 @@ import com.spaceagle17.irissearch.fabric.ISearchablePackList;
 import com.spaceagle17.irissearch.fabric.MinecraftBridge;
 import com.spaceagle17.irissearch.logging.IrisSearchLogger;
 import com.spaceagle17.irissearch.util.PreservedSearchState;
+import com.spaceagle17.irissearch.util.TextInputArming;
+import com.spaceagle17.irissearch.util.TypeToSearch;
 import net.irisshaders.iris.gui.GuiUtil;
 import net.irisshaders.iris.gui.element.ShaderPackOptionList;
 import net.irisshaders.iris.gui.element.ShaderPackSelectionList;
@@ -152,6 +154,7 @@ public class ShaderPackScreenMixin {
 
     @Inject(method = "onClose", at = @At("HEAD"), require = 0)
     private void irisSearch$onCloseDisableSearch(CallbackInfo ci) {
+        TextInputArming.disarm(this);
         try {
             if (this.optionMenuOpen && this.shaderOptionList != null) {
                 ISearchableOptionList s = (ISearchableOptionList) this.shaderOptionList;
@@ -223,12 +226,17 @@ public class ShaderPackScreenMixin {
                         return;
                     }
                     ISearchableOptionList s = (ISearchableOptionList) this.shaderOptionList;
+                    boolean emptied = text.isEmpty() && !s.irisSearch$getTypedSearchQuery().isEmpty();
                     s.irisSearch$setTypedSearchQuery(text);
 
                     Object cursorObj = ReflectionUtils.invokeMethod(box, "getCursorPosition", new Class<?>[]{});
                     s.irisSearch$setSavedCursorPosition(cursorObj instanceof Integer ? (Integer) cursorObj : 0);
 
-                    s.irisSearch$updateSearchQuery(text);
+                    if (emptied) {
+                        s.irisSearch$disableSearchModeAndRebuild();
+                    } else {
+                        s.irisSearch$updateSearchQuery(text);
+                    }
                 } catch (Throwable t) {
                     IrisSearch.log(3, "Search box responder failed." + t);
                     debugLog("Search box responder failed: " + t);
@@ -301,6 +309,7 @@ public class ShaderPackScreenMixin {
                         return;
                     }
                     ISearchablePackList s = (ISearchablePackList) this.shaderPackList;
+                    boolean emptied = text.isEmpty() && !s.irisSearch$getTypedSearchQuery().isEmpty();
                     s.irisSearch$setTypedSearchQuery(text);
 
                     Object cursorObj = ReflectionUtils.invokeMethod(box, "getCursorPosition", new Class<?>[]{});
@@ -308,6 +317,9 @@ public class ShaderPackScreenMixin {
 
                     s.irisSearch$updateSearchQuery(text);
                     irisSearch$resetPackListScroll();
+                    if (emptied) {
+                        irisSearch$unfocusSearchBox(box);
+                    }
                 } catch (Throwable t) {
                     IrisSearch.log(3, "Pack search box responder failed." + t);
                     debugLog("Pack search box responder failed: " + t);
@@ -605,6 +617,7 @@ public class ShaderPackScreenMixin {
 
     @Unique
     private void irisSearch$syncSearchBoxes() {
+        TextInputArming.arm(this);
         try {
             irisSearch$syncSearchBoxVisibility();
         } catch (Throwable t) {
@@ -657,6 +670,15 @@ public class ShaderPackScreenMixin {
             Object focusedObj = ReflectionUtils.invokeMethod(this.irisSearch$packSearchBox, "isFocused", new Class<?>[]{});
             boolean isFocused = Boolean.TRUE.equals(focusedObj);
 
+            if (!ctrlDown && TypeToSearch.isTextKey(key) && !this.guiHidden
+                    && Boolean.TRUE.equals(ReflectionUtils.invokeMethod(this.irisSearch$packSearchBox, "isVisible", new Class<?>[]{}))) {
+                if (!isFocused) {
+                    irisSearch$focusSearchBox(this.irisSearch$packSearchBox);
+                    debugLog("Text key focused the pack search box");
+                }
+                return false;
+            }
+
             if (isEscapeKey && isFocused) {
                 ISearchablePackList searchable = (ISearchablePackList) this.shaderPackList;
                 String query = searchable.irisSearch$getTypedSearchQuery();
@@ -699,6 +721,19 @@ public class ShaderPackScreenMixin {
 
         try {
             ISearchableOptionList searchable = (ISearchableOptionList) this.shaderOptionList;
+
+            if (!ctrlDown && TypeToSearch.isTextKey(key) && this.optionMenuOpen && !this.guiHidden
+                    && !searchable.irisSearch$isOnSubScreen()) {
+                if (!searchable.irisSearch$isSearchModeActive()) {
+                    searchable.irisSearch$enableSearchModeAndRebuild();
+                    irisSearch$syncSearchBoxVisibility();
+                    debugLog("Text key enabled search mode");
+                } else if (this.irisSearch$searchBox != null && !irisSearch$isSearchBoxFocused(this.irisSearch$searchBox)) {
+                    irisSearch$focusSearchBox(this.irisSearch$searchBox);
+                    debugLog("Text key re-focused the search box");
+                }
+                return false;
+            }
 
             if (isEscapeKey && searchable.irisSearch$isSearchModeActive()) {
                 searchable.irisSearch$disableSearchModeAndRebuild();
